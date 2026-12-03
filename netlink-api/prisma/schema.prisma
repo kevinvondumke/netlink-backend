@@ -8,44 +8,44 @@ datasource db {
 }
 
 model User {
-  id                  String                  @id @default(cuid())
-  email               String                  @unique
-  password            String
-  createdAt           DateTime                @default(now())
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
 
   // Profile Section
-  name                String?
-  username            String?                 @unique
-  bio                 String?
-  url                 String?
-  avatarUrl           String?
-  privacyMode         Boolean                 @default(false)
+  name        String?
+  username    String? @unique
+  bio         String?
+  url         String?
+  avatarUrl   String?
+  privacyMode Boolean @default(false)
 
   // Relations 
-  posts               Post[]
-  likes               Like[]
-  comments            Comment[]
-  shares              Share[]
-  mentions            Mention[]
-  followers           Follow[]                @relation("followers")
-  following           Follow[]                @relation("following")
-  messages            Message[]               @relation("userMessages")
-  chatParticipants    ChatParticipant[]
-  chatHides           ChatHidden[]            @relation("userChatHides")
-  notifications       Notification[]
-  sentNotifications   Notification[]          @relation("NotificationFromUser")
-  sentMentions        Mention[]               @relation("MentionFromUser")  
-  blocker             Block[]                 @relation("userBlocking")
-  blocked             Block[]                 @relation("userBlocked")
-  muter               Mute[]                  @relation("UserMuting")
-  muted               Mute[]                  @relation("UserMuted")
-  reporters           Report[]                @relation("UserReporter")
-  reporteds           Report[]                @relation("UserReport")
-  
-  visiblePosts        Post[]                  @relation("SpecificVisibility")
+  posts             Post[]
+  likes             Like[]
+  comments          Comment[]
+  shares            Share[]
+  mentions          Mention[]
+  followers         Follow[]          @relation("followers")
+  following         Follow[]          @relation("following")
+  messages          Message[]         @relation("userMessages")
+  chatParticipants  ChatParticipant[]
+  chatHides         ChatHidden[]      @relation("userChatHides")
+  notifications     Notification[]
+  sentNotifications Notification[]    @relation("NotificationFromUser")
+  sentMentions      Mention[]         @relation("MentionFromUser")
+  blocker           Block[]           @relation("userBlocking")
+  blocked           Block[]           @relation("userBlocked")
+  muter             Mute[]            @relation("UserMuting")
+  muted             Mute[]            @relation("UserMuted")
+  reporters         Report[]          @relation("UserReporter")
+  reporteds         Report[]          @relation("UserReport")
 
-  favorites           Favorite[]              @relation("UserFavorites")
-  favoredBy           Favorite[]              @relation("UserFavoredBy")  
+  visiblePosts Post[] @relation("SpecificVisibility")
+
+  favorites Favorite[] @relation("UserFavorites")
+  favoredBy Favorite[] @relation("UserFavoredBy")
 }
 
 enum PostVisibility {
@@ -65,35 +65,37 @@ enum NotificationTypes {
 }
 
 model Post {
-  id              String           @id @default(uuid())
+  id              String         @id @default(uuid())
   content         String
   location        String?
-  visibility      PostVisibility   @default(PUBLIC)
-  hideLikes       Boolean          @default(false)
-  disableComments Boolean          @default(false)  
+  visibility      PostVisibility @default(PUBLIC)
+  hideLikes       Boolean        @default(false)
+  disableComments Boolean        @default(false)
   imageUrl        String?
-  createdAt       DateTime         @default(now())
+  createdAt       DateTime       @default(now())
 
   // Relations
-  author          User             @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  authorId        String
-  specificTo      User[]           @relation("SpecificVisibility")  
-  likes           Like[]
-  comments        Comment[]
-  shares          Share[]
-  mentions        Mention[]
-  notifications   Notification[]
+  author        User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  authorId      String
+  specificTo    User[]         @relation("SpecificVisibility")
+  likes         Like[]
+  comments      Comment[]
+  shares        Share[]
+  mentions      Mention[]
+  notifications Notification[]
+
+  @@index([authorId, createdAt])
 }
 
 model Like {
   id        String   @id @default(uuid())
   createdAt DateTime @default(now())
 
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId    String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
 
-  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
-  postId    String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId String
 
   notifications Notification[]
 
@@ -105,204 +107,208 @@ model Comment {
   content   String
   createdAt DateTime @default(now())
 
-  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  authorId  String
+  author   User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  authorId String
 
-  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
-  postId    String
-  
-  notifications      Notification[]
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId String
+
+  notifications Notification[]
+
+  @@index([postId, createdAt])
 }
 
 model Share {
-  id              String          @id @default(uuid())
-  userId          String
-  postId          String
-  createdAt       DateTime        @default(now())
+  id        String   @id @default(uuid())
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
 
-  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  post            Post            @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
 
-  notifications   Notification[]
-  mentions        Mention[]
+  notifications Notification[]
+  mentions      Mention[]
 
   @@unique([userId, postId])
 }
 
 model Block {
-  id            String    @id @default(uuid())
-  createdAt     DateTime  @default(now())
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
 
   // USER BLOCKER
-  user          User      @relation("userBlocking", fields: [userId], references: [id], onDelete: Cascade)
-  userId        String
+  user   User   @relation("userBlocking", fields: [userId], references: [id], onDelete: Cascade)
+  userId String
 
   // USER BEING BLOCKED
-  blocked       User      @relation("userBlocked", fields: [blockedId], references: [id], onDelete: Cascade)
-  blockedId     String
+  blocked   User   @relation("userBlocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  blockedId String
 
   @@unique([userId, blockedId])
 }
 
 model Mute {
-  id            String    @id @default(uuid())
-  createdAt     DateTime  @default(now())
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
 
-  userId        String
-  user          User      @relation("UserMuting", fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation("UserMuting", fields: [userId], references: [id], onDelete: Cascade)
 
-  mutedId       String
-  muted         User      @relation("UserMuted", fields: [mutedId], references: [id], onDelete: Cascade)
+  mutedId String
+  muted   User   @relation("UserMuted", fields: [mutedId], references: [id], onDelete: Cascade)
 
   @@unique([userId, mutedId])
 }
 
 model Report {
-  id            String    @id @default(uuid())
-  createdAt     DateTime  @default(now())
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
 
-  reporterId    String
-  reporter      User      @relation("UserReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reporterId String
+  reporter   User   @relation("UserReporter", fields: [reporterId], references: [id], onDelete: Cascade)
 
-  targetUserId  String?
-  targetUser    User?     @relation("UserReport", fields: [targetUserId], references: [id], onDelete: Cascade)
+  targetUserId String?
+  targetUser   User?   @relation("UserReport", fields: [targetUserId], references: [id], onDelete: Cascade)
 
-  referenceId   String?
-  type          String?
+  referenceId String?
+  type        String?
 
-  reason        String
-  details       String?
+  reason  String
+  details String?
 }
 
 model Follow {
-  id            String    @id @default(uuid())
-  createdAt     DateTime  @default(now())
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
 
-  follower      User      @relation("followers", fields: [followerId], references: [id], onDelete: Cascade)
-  followerId    String
+  follower   User   @relation("followers", fields: [followerId], references: [id], onDelete: Cascade)
+  followerId String
 
-  following     User      @relation("following", fields: [followingId], references: [id], onDelete: Cascade)
-  followingId   String
+  following   User   @relation("following", fields: [followingId], references: [id], onDelete: Cascade)
+  followingId String
 
   notifications Notification[]
 }
 
 model Favorite {
-  id            String   @id @default(uuid())
-  createdAt     DateTime @default(now())
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
 
   // THE USER WHO FAVORITES SOMEONE
-  user          User     @relation("UserFavorites", fields: [userId], references: [id], onDelete: Cascade)
-  userId        String
+  user   User   @relation("UserFavorites", fields: [userId], references: [id], onDelete: Cascade)
+  userId String
 
-  favorite      User     @relation("UserFavoredBy", fields: [favoriteId], references: [id], onDelete: Cascade)
-  favoriteId    String  
+  favorite   User   @relation("UserFavoredBy", fields: [favoriteId], references: [id], onDelete: Cascade)
+  favoriteId String
 }
 
 model Chat {
-  id              String    @id @default(uuid())
-  createdAt       DateTime  @default(now())
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
 
-  participants    ChatParticipant[]
-  messages        Message[]
-  notifications   Notification[]
-  hiddenBy        ChatHidden[] @relation("chatHidden")
+  participants  ChatParticipant[]
+  messages      Message[]
+  notifications Notification[]
+  hiddenBy      ChatHidden[]      @relation("chatHidden")
 }
 
 model ChatParticipant {
-  id            String    @id @default(uuid())
-  chatId        String
-  userId        String
+  id     String @id @default(uuid())
+  chatId String
+  userId String
 
-  chat          Chat      @relation(fields: [chatId], references: [id], onDelete: Cascade)
-  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chat Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([chatId, userId]) // prev dup
 }
 
 model ChatHidden {
-  id            String    @id @default(uuid())
-  createdAt     DateTime  @default(now())
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
 
-  chat          Chat      @relation("chatHidden", fields: [chatId], references: [id], onDelete: Cascade)
-  chatId        String
+  chat   Chat   @relation("chatHidden", fields: [chatId], references: [id], onDelete: Cascade)
+  chatId String
 
-  user          User      @relation("userChatHides", fields: [userId], references: [id], onDelete: Cascade)
-  userId        String
+  user   User   @relation("userChatHides", fields: [userId], references: [id], onDelete: Cascade)
+  userId String
 
   @@unique([chatId, userId])
 }
 
 model Message {
-  id            String    @id @default(uuid())
-  content       String
-  createdAt     DateTime  @default(now())
-  sent          Boolean   @default(false)
-  received      Boolean   @default(false)
-  read          Boolean   @default(false)
+  id        String   @id @default(uuid())
+  content   String
+  createdAt DateTime @default(now())
+  sent      Boolean  @default(false)
+  received  Boolean  @default(false)
+  read      Boolean  @default(false)
 
-  chat          Chat      @relation(fields: [chatId], references: [id], onDelete: Cascade)
-  chatId        String
+  chat   Chat   @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  chatId String
 
-  sender        User      @relation("userMessages", fields: [senderId], references: [id], onDelete: Cascade)
-  senderId      String
+  sender   User   @relation("userMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  senderId String
 
-  notifications   Notification[]
+  notifications Notification[]
+
+  @@index([chatId, createdAt])
 }
 
 model Notification {
-  id            String               @id @default(uuid())
-  type          NotificationTypes    
-  content       String?
-  read          Boolean              @default(false)
-  createdAt     DateTime             @default(now())
+  id        String            @id @default(uuid())
+  type      NotificationTypes
+  content   String?
+  read      Boolean           @default(false)
+  createdAt DateTime          @default(now())
 
   // DEST
-  userId        String
-  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   // SOURCE
-  fromUserId    String?
-  fromUser      User?     @relation("NotificationFromUser", fields: [fromUserId], references: [id], onDelete: Cascade)
+  fromUserId String?
+  fromUser   User?   @relation("NotificationFromUser", fields: [fromUserId], references: [id], onDelete: Cascade)
 
   // OPT DEPENDING ON TYPE
-  postId        String?
-  post          Post?     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId String?
+  post   Post?   @relation(fields: [postId], references: [id], onDelete: Cascade)
 
-  chatId        String?
-  chat          Chat?     @relation(fields: [chatId], references: [id], onDelete: Cascade)
-  
-  commentId     String?
-  comment       Comment?  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  chatId String?
+  chat   Chat?   @relation(fields: [chatId], references: [id], onDelete: Cascade)
 
-  likeId        String?
-  like          Like?     @relation(fields: [likeId], references: [id], onDelete: Cascade)
+  commentId String?
+  comment   Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
 
-  shareId       String?
-  share         Share?    @relation(fields: [shareId], references: [id], onDelete: Cascade)
+  likeId String?
+  like   Like?   @relation(fields: [likeId], references: [id], onDelete: Cascade)
 
-  followId      String?
-  follow        Follow?   @relation(fields: [followId], references: [id], onDelete: Cascade)
+  shareId String?
+  share   Share?  @relation(fields: [shareId], references: [id], onDelete: Cascade)
 
-  messageId     String?
-  message       Message?  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  followId String?
+  follow   Follow? @relation(fields: [followId], references: [id], onDelete: Cascade)
+
+  messageId String?
+  message   Message? @relation(fields: [messageId], references: [id], onDelete: Cascade)
 }
 
 model Mention {
-  id            String    @id @default(uuid())
-  createdAt     DateTime  @default(now())
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
 
-  fromUserId    String?
-  fromUser      User?     @relation("MentionFromUser", fields: [fromUserId], references: [id], onDelete: Cascade)
+  fromUserId String?
+  fromUser   User?   @relation("MentionFromUser", fields: [fromUserId], references: [id], onDelete: Cascade)
 
-  post          Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
-  postId        String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId String
 
-  share         Share?    @relation(fields: [shareId], references: [id], onDelete: Cascade)
-  shareId       String?
+  share   Share?  @relation(fields: [shareId], references: [id], onDelete: Cascade)
+  shareId String?
 
-  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId        String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
 
   @@unique([postId, userId])
 }

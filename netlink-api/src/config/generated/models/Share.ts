@@ -151,7 +151,7 @@ export type ShareGroupByOutputType = {
   _max: ShareMaxAggregateOutputType | null
 }
 
-type GetShareGroupByPayload<T extends ShareGroupByArgs> = Prisma.PrismaPromise<
+export type GetShareGroupByPayload<T extends ShareGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<ShareGroupByOutputType, T['by']> &
       {

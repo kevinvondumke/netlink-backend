@@ -137,7 +137,7 @@ export type ChatGroupByOutputType = {
   _max: ChatMaxAggregateOutputType | null
 }
 
-type GetChatGroupByPayload<T extends ChatGroupByArgs> = Prisma.PrismaPromise<
+export type GetChatGroupByPayload<T extends ChatGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<ChatGroupByOutputType, T['by']> &
       {
