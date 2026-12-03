@@ -250,5 +250,85 @@ npm start
 
 ---
 
+## Database Index Audit — Week 14
+
+The audit covered the Prisma schema, migration history, and controller queries for users, posts, comments, messages/chats, follows, shares, likes, notifications, and their relationship tables. Primary keys and existing unique constraints were retained. PostgreSQL catalog checks confirmed that Post, Comment, and Message originally had only primary-key indexes.
+
+Migration `20261130212721_add_query_performance_indexes` adds three non-unique B-tree indexes:
+
+| Model | Index columns, in order | Query served |
+| --- | --- | --- |
+| Post | authorId, createdAt | One author's posts, newest first, with optional timestamp cursor and page limit |
+| Message | chatId, createdAt | One chat's messages, newest first, with optional timestamp cursor and page limit |
+| Comment | postId, createdAt | One post's comments, newest first |
+
+These match query shapes in `getMyPosts`/`getUserPosts`, `getChatMessages`, and `getAllPostComments`. Profiling isolates the base-table reads; full controller requests also load related data and apply additional filters. Separate indexes on the leading foreign-key columns were deferred because the composite indexes already support those lookups. Follow, Share, Notification, ChatParticipant, substring search, and complex feed index designs require additional measurement.
+
+### Reproducing the local benchmark
+
+From `netlink-api`, run `npm run seed:test` after configuring `.env.test`. The seed checks for a local PostgreSQL database named `netlink_test`. It creates synthetic users, posts, follows, comments, likes, chats, participants, and messages with stable IDs and skips duplicate records on reruns. Integration tests clear this database, so seed it again after tests when needed.
+
+The measured dataset contained 10,002 posts, 10,002 messages, and 5,001 comments, including a few existing records. In the local test database, update statistics, then profile the following queries separately:
+
+```sql
+ANALYZE "Post";
+ANALYZE "Message";
+ANALYZE "Comment";
+
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT id, content, "createdAt"
+FROM "Post"
+WHERE "authorId" = 'week14-seed-user-0'
+ORDER BY "createdAt" DESC
+LIMIT 20;
+
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT id, content, "createdAt", "senderId"
+FROM "Message"
+WHERE "chatId" = 'week14-seed-chat-0'
+ORDER BY "createdAt" DESC
+LIMIT 20;
+
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT id, content, "createdAt", "authorId"
+FROM "Comment"
+WHERE "postId" = 'week14-seed-post-0'
+ORDER BY "createdAt" DESC;
+```
+
+Keep the data and query parameters fixed across runs. Record full plans, planning time, execution time, estimated/actual rows, and top-level execution buffers. Parent buffer counts include child activity, so adding them double-counts work. `ANALYZE` updates planner statistics; `EXPLAIN ANALYZE` executes the supplied query.
+
+For the unindexed comparison, the three new indexes were temporarily dropped inside one transaction in the isolated local test database. The same queries were measured and `ROLLBACK` restored the indexes. This procedure requires one persistent SQL session and holds locks until rollback. Verify all three indexes afterward. Production profiling and changes require explicit approval.
+
+### Observed local results
+
+| Query | Unindexed execution times (ms), 3 runs | Indexed execution range (ms), runs 2–6 | Plan change | Shared hits, full plans |
+| --- | --- | --- | --- | --- |
+| Posts | 1.029, 0.823, 0.599 | 0.049–0.055 | Sequential scan and top-N sort → backward index scan with limit | 174 → 22 |
+| Messages | 1.966, 0.606, 0.623 | 0.050–0.055 | Sequential scan and top-N sort → backward index scan with limit | 165 → 19 |
+| Comments | 1.455, 0.309, 0.336 | 0.098–0.118 | Sequential scan and sort → bitmap index/heap scan and sort | 78 → 52 |
+
+Message indexed run 4 was submitted as `0.0.50` and is treated as an unconfirmed transcription of `0.050`; the range is also supported by the other reported runs. First indexed runs were 0.307 ms for posts, 0.331 ms for messages, and 0.218 ms for comments. A later complete comment plan confirmed 50 estimated/actual rows, 52 shared hits, a 29 kB in-memory sort, and 0.112 ms execution time. Full post/message plans returned 20 rows each; their scan estimates of 100/200 describe all matches before the limit stops execution.
+
+The new index sizes were 704,512 bytes each for posts and messages and 352,256 bytes for comments, totaling 1,761,280 bytes (about 1.68 MiB). These synthetic, cached SELECT measurements support reduced query work for the measured patterns. They do not measure production latency, deep cursor pages, full endpoint latency, write overhead, or regressions in other workloads. Earlier tiny-table measurements and later empty-table measurements were excluded from the seeded comparison. PostgreSQL may reasonably choose sequential scans for small tables.
+
+### Migration verification and Railway deployment
+
+Local verification confirmed valid/ready indexes with the intended column order, six total indexes across the three target tables including their primary keys, all 26 migrations current, a valid Prisma schema, successful typecheck, and 41 passing backend tests. Migration status checks history; it does not establish absence of all schema drift.
+
+Railway deploys `main` from `/netlink-api` using Railpack. The inspected build used `npm install`, `npm run build`, and `npm run start`. No pre-deploy step was configured, CI waiting was disabled, and no staging environment was available. The inspected deployed build used Prisma 7.5.0; the local dependency changes align CLI, client, and PostgreSQL adapter at 7.10.1 and must reach the reviewed deployment commit.
+
+#### Proposed production deployment procedure
+
+Production deployment and post-deployment verification remain pending.
+
+1. Commit and review the migration, schema, dependency changes, and documentation before merging to Railway's deployment branch.
+2. Confirm a current backup of the application database and verify restoration into a separate local database. The backup reviewed for this issue restored successfully; its Post, Message, and Comment tables were empty at backup time.
+3. Review all pending migrations and current table sizes. Ordinary CREATE INDEX blocks writes during index creation; larger active tables may require a separately reviewed concurrent-index procedure.
+4. After explicit approval, configure Railway's pre-deploy command as `npx prisma migrate deploy`. Confirm the deployment image includes the Prisma CLI, configuration, and migration files, and uses the intended DATABASE_URL.
+5. Deploy the reviewed commit, then verify migration status, index definitions and validity, `/ready`, and affected application workflows. Inspect migration failures before retrying and monitor latency and errors after deployment.
+
+Refresh the backup and size assessment if production changes before deployment. Review whether Railway should wait for successful CI before merging.
+
 ## License
 MIT

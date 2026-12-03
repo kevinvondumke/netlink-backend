@@ -151,7 +151,7 @@ export type MuteGroupByOutputType = {
   _max: MuteMaxAggregateOutputType | null
 }
 
-type GetMuteGroupByPayload<T extends MuteGroupByArgs> = Prisma.PrismaPromise<
+export type GetMuteGroupByPayload<T extends MuteGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<MuteGroupByOutputType, T['by']> &
       {

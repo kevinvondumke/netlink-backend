@@ -165,7 +165,7 @@ export type MentionGroupByOutputType = {
   _max: MentionMaxAggregateOutputType | null
 }
 
-type GetMentionGroupByPayload<T extends MentionGroupByArgs> = Prisma.PrismaPromise<
+export type GetMentionGroupByPayload<T extends MentionGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<MentionGroupByOutputType, T['by']> &
       {

@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "seed:test": "node scripts/seed-test.cjs",
     "test:legacy": "ts-node src/utils/test-error-handling.ts && ts-node src/utils/test-validation.ts && ts-node src/utils/test-auth-cookies.ts && ts-node src/utils/test-env-validation.ts && ts-node src/utils/test-health-checks.ts",
     "postinstall": "prisma generate"
   },
@@ -18,8 +19,8 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "@prisma/adapter-pg": "^7.3.0",
-    "@prisma/client": "^7.8.0",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "@types/bcrypt": "^6.0.0",
     "@types/cors": "^2.8.19",
     "bcrypt": "^6.0.0",
@@ -40,7 +41,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^25.2.1",
     "@types/supertest": "^7.2.1",
-    "prisma": "^7.5.0",
+    "prisma": "^7.10.1",
     "supertest": "^7.3.0",
     "ts-node-dev": "^2.0.0",
     "typescript": "^5.9.3",
